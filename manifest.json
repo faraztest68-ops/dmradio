@@ -2,7 +2,7 @@
     "name": "DAMAS RADIO",
     "short_name": "DAMAS",
     "description": "Cyberpunk Radio Streaming Player",
-    "start_url": "/index.html",
+    "start_url": "./index.html",
     "display": "standalone",
     "orientation": "any",
     "background_color": "#000000",

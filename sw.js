@@ -1,8 +1,8 @@
-const CACHE_NAME = 'damas-radio-v1';
+const CACHE_NAME = 'damas-radio-v2';
 const ASSETS = [
-    '/',
-    '/index.html',
-    '/manifest.json'
+    './',
+    './index.html',
+    './manifest.json'
 ];
 
 self.addEventListener('install', e => {
@@ -21,14 +21,20 @@ self.addEventListener('activate', e => {
     );
 });
 
+// Same-origin GET only: radio streams and CDN files go straight to the network.
+// Network first, so a new deploy is picked up; the cache is the offline fallback.
 self.addEventListener('fetch', e => {
-    if (e.request.url.includes('stream') || e.request.url.includes('cdnstream')) {
-        e.respondWith(
-            fetch(e.request).catch(() => caches.match('/index.html'))
-        );
-        return;
-    }
+    const url = new URL(e.request.url);
+    if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
     e.respondWith(
-        caches.match(e.request).then(res => res || fetch(e.request))
+        fetch(e.request)
+            .then(res => {
+                if (res.ok) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then(cache => cache.put(e.request, copy));
+                }
+                return res;
+            })
+            .catch(() => caches.match(e.request).then(res => res || caches.match('./index.html')))
     );
 });

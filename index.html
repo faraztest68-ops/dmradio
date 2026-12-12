@@ -7,7 +7,7 @@
     
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23000000'/%3E%3Ctext x='50' y='72' font-family='Orbitron, sans-serif' font-size='65' font-weight='900' fill='%2300FF88' text-anchor='middle'%3ED%3C/text%3E%3C/svg%3E" type="image/svg+xml">
     
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#00FF88">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -25,7 +25,7 @@
     <style>
         @font-face {
             font-family: 'Fontir';
-            src: url('/fontir.ttf') format('truetype');
+            src: url('fontir.ttf') format('truetype');
             font-weight: normal; font-style: normal; font-display: swap;
         }
         :root {
@@ -2945,6 +2945,72 @@
             .aurora { filter: blur(48px); }
             .cursor-glow { display: none; }
         }
+        /* ─── listening badges ─── */
+        .badge-sticker {
+            position: relative; width: 34px; height: 34px; flex-shrink: 0;
+            border-radius: 50%; border: 1px dashed var(--primary-border);
+            background: rgba(0, 0, 0, .5); color: var(--primary);
+            font-size: .95rem; line-height: 1; padding: 0; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transform: rotate(-10deg);
+            transition: transform .3s, box-shadow .3s, border-color .3s;
+        }
+        .badge-sticker:hover { transform: rotate(0deg) scale(1.08); box-shadow: 0 0 14px var(--primary); }
+        .badge-sticker.earned { border: 1px solid var(--primary); background: var(--primary-dim); }
+        .badge-sticker.crown { animation: badgeShine 3s ease-in-out infinite; }
+        .badge-sticker.bump { animation: badgeBump .6s cubic-bezier(.3, 1.6, .5, 1); }
+        @keyframes badgeShine {
+            0%, 100% { box-shadow: 0 0 8px rgba(255, 215, 0, .35); }
+            50% { box-shadow: 0 0 18px rgba(255, 215, 0, .85); }
+        }
+        @keyframes badgeBump {
+            0% { transform: rotate(-10deg) scale(.4); }
+            100% { transform: rotate(-10deg) scale(1); }
+        }
+        .badge-modal-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0, 0, 0, .9); backdrop-filter: blur(20px);
+            z-index: 10300; display: flex; align-items: center; justify-content: center;
+            opacity: 0; visibility: hidden; transition: all .4s; padding: 20px;
+        }
+        .badge-modal-overlay.open { opacity: 1; visibility: visible; }
+        .badge-modal {
+            background: rgba(15, 15, 15, .96); border: 1px solid var(--primary-border);
+            max-width: 480px; width: 100%; max-height: 85vh; overflow-y: auto;
+            padding: 28px 24px;
+            transform: scale(.9) translateY(20px); transition: transform .4s;
+        }
+        .badge-modal-overlay.open .badge-modal { transform: scale(1) translateY(0); }
+        .badge-total {
+            font-family: 'Share Tech Mono', monospace; font-size: .75rem;
+            letter-spacing: 2px; color: var(--primary); text-align: center;
+            margin-bottom: 18px; direction: ltr;
+        }
+        .badge-row {
+            display: flex; align-items: center; gap: 14px; padding: 12px;
+            border: 1px solid rgba(255, 255, 255, .06); background: rgba(255, 255, 255, .02);
+            margin-bottom: 10px;
+        }
+        .badge-row.locked { opacity: .45; filter: grayscale(1); }
+        .badge-row-icon {
+            width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%;
+            border: 1px solid var(--primary-border); background: var(--primary-dim);
+            display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+        }
+        .badge-row-body { flex: 1; min-width: 0; }
+        .badge-row-name {
+            font-family: 'Orbitron', sans-serif; font-weight: 700;
+            font-size: .8rem; letter-spacing: 2px; color: #fff;
+        }
+        .badge-row-desc { font-size: .7rem; color: rgba(255, 255, 255, .5); margin: 3px 0 8px; }
+        .badge-bar { height: 3px; background: rgba(255, 255, 255, .08); }
+        .badge-bar i {
+            display: block; height: 100%; width: 0;
+            background: var(--primary); box-shadow: 0 0 8px var(--primary);
+            transition: width .6s;
+        }
+        body.effects-off .badge-sticker.crown,
+        body.effects-off .badge-sticker.bump { animation: none; }
     </style>
 </head>
 <body>
@@ -3002,6 +3068,7 @@
                 <span class="sig-bar"></span><span class="sig-bar"></span><span class="sig-bar"></span>
                 <span class="sig-bar"></span><span class="sig-bar"></span>
             </div>
+            <button class="badge-sticker" id="badgeSticker" title="BADGES" aria-label="Badges">⏱</button>
             <span class="nav-clock" id="navClock">--:--:--</span>
             <button class="nav-icon-btn" id="btnMute" title="بی‌صدا (M)">🔊</button>
             <button class="nav-icon-btn" id="btnFullscreen" title="تمام‌صفحه (F)">⛶</button>
@@ -3025,6 +3092,7 @@
         <div class="menu-divider"></div>
         <a class="menu-item" id="menuFavorites"><span class="menu-item-icon">♥</span> MY FAVORITES</a>
         <a class="menu-item" id="menuAddStation"><span class="menu-item-icon">＋</span> ADD STATION</a>
+        <a class="menu-item" id="menuBadges"><span class="menu-item-icon">👑</span> MY BADGES</a>
         <div class="menu-divider"></div>
         <div class="menu-toggle-wrap" id="menuToggleEffects">
             <div class="menu-toggle-left">
@@ -3041,7 +3109,7 @@
         <a class="menu-item" id="menuDevInfo"><span class="menu-item-icon">◰</span> DEVELOPER INFO</a>
         <a class="menu-item" id="menuShortcuts"><span class="menu-item-icon">⎔</span> KEYBOARD SHORTCUTS</a>
         <div class="menu-divider"></div>
-        <a class="menu-item" id="menuGithub"><span class="menu-item-icon">ctrl</span> GITHUB</a>
+        <a class="menu-item" id="menuGithub" href="https://github.com/faraztest68-ops/dmradio" target="_blank" rel="noopener"><span class="menu-item-icon">&lt;/&gt;</span> GITHUB</a>
         <a class="menu-item" id="menuTelegram"><span class="menu-item-icon">⌬</span> TELEGRAM</a>
     </div>
 
@@ -3106,7 +3174,7 @@
                 <div class="modal-section">
                     <div class="modal-section-title">NOTE</div>
                     <div class="modal-text">
-                        ایسگاهی خراب شده؟ یا چیزی مشکل داره ؟! هر چیزی بود تو تلگرام بده بده درستش کنیم
+                        ایستگاهی خراب شده؟ یا چیزی مشکل داره ؟! هر چیزی بود تو تلگرام بده بده درستش کنیم
                     </div>
                 </div>
 
@@ -3244,6 +3312,17 @@
                     <div class="help-item"><span>Close Modals</span><span class="help-key">Esc</span></div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="badge-modal-overlay" id="badgeModal">
+        <div class="badge-modal">
+            <div class="help-header">
+                <div class="help-title">👑 MY BADGES</div>
+                <button class="help-close" id="badgeClose">✕</button>
+            </div>
+            <div class="badge-total" id="badgeTotal"></div>
+            <div id="badgeList"></div>
         </div>
     </div>
 
@@ -4233,13 +4312,12 @@
             const volMute = document.getElementById('volMute');
             let currentIdx = -1;
             let savedVol = 0.8;
-            let currentTrackTitle = null;
             setVolume(0.8);
             audio.addEventListener('contextmenu', e => e.preventDefault());
             audioFallback.addEventListener('contextmenu', e => e.preventDefault());
 
-            let metadataTimer = null;
-            let currentStationUrl = '';
+            let playToken = 0;
+            let cancelPlay = null;
 
             MediaSession.setupHandlers({
                 onPlay: () => {
@@ -4263,58 +4341,9 @@
                     artInner.classList.remove('playing');
                     document.title = 'DMZ RADIO';
                     MediaSession.setPlaybackState('none');
-                    stopMetadataUpdates();
                     updateMiniPlayer();
                 }
             });
-
-            async function fetchMetadata(url) {
-                try {
-                    const response = await fetch(url, { method: 'HEAD', mode: 'cors', headers: { 'Icy-MetaData': '1' } });
-                    const title = response.headers.get('icy-title');
-                    if (title) return title.replace(/^StreamTitle='|';?$/g, '').trim() || null;
-                    return null;
-                } catch (e) { return null; }
-            }
-
-            function updateMediaSessionTitle(trackTitle) {
-                if (currentIdx === -1) return;
-                const st = STATIONS[currentIdx];
-                if (!st) return;
-                if (trackTitle && trackTitle !== currentTrackTitle) {
-                    currentTrackTitle = trackTitle;
-                    MediaSession.updateMetadata(st, trackTitle);
-                } else if (!trackTitle && currentTrackTitle !== null) {
-                    currentTrackTitle = null;
-                    MediaSession.updateMetadata(st, null);
-                }
-            }
-
-            function startMetadataUpdates() {
-                stopMetadataUpdates();
-                if (!currentStationUrl || !isPlaying) return;
-                metadataTimer = setInterval(async () => {
-                    const title = await fetchMetadata(currentStationUrl);
-                    if (title) {
-                        npStatus.textContent = '// ' + title;
-                        npStatus.classList.add('metadata');
-                        npStatus.classList.remove('error');
-                        updateMediaSessionTitle(title);
-                    } else {
-                        const st = STATIONS[currentIdx];
-                        if (st) {
-                            npStatus.textContent = '// در حال پخش — LIVE ● ' + st.name;
-                            npStatus.classList.remove('metadata');
-                            npStatus.classList.remove('error');
-                            updateMediaSessionTitle(null);
-                        }
-                    }
-                }, 10000);
-            }
-
-            function stopMetadataUpdates() {
-                if (metadataTimer) { clearInterval(metadataTimer); metadataTimer = null; }
-            }
 
             function triggerGlitch(text) {
                 npName.classList.remove('glitch');
@@ -4529,6 +4558,7 @@
                             reject(err);
                         }
                     };
+                    cancelPlay = () => finish(false, Object.assign(new Error('cancelled'), { name: 'AbortError' }));
                     const onCan = () => finish(true);
                     const onErr = () => {
                         const code = el.error ? el.error.code : 4;
@@ -4572,7 +4602,7 @@
                 });
             }
 
-            async function tryPlayStation(url) {
+            async function tryPlayStation(url, token = playToken) {
                 const attempts = [
                     { el: audio,         url: url,                                                        cors: true,  timeout: 12000, label: 'direct+cors' },
                     { el: audioFallback, url: url,                                                        cors: false, timeout: 12000, label: 'direct+nocors' },
@@ -4588,6 +4618,7 @@
                     }
                     try {
                         await waitForPlayable(a.el, a.url, a.cors, a.timeout);
+                        if (token !== playToken) throw new Error('stale');
                         if (a.el === audio) {
                             activeAudio = audio;
                             corsFailFlag = false;
@@ -4613,6 +4644,7 @@
                         console.log('[DMZ] played via', a.label, a.url);
                         return true;
                     } catch (err) {
+                        if (token !== playToken) throw err;
                         lastErr = err;
                         console.warn('[DMZ] attempt failed:', a.label, a.url, err && err.message, err && err.code);
                         if (err && err.name === 'NotAllowedError') {
@@ -4630,11 +4662,9 @@
                 currentIdx = idx;
 
                 const encodedUrl = normalizeMediaUrl(st._u());
-                currentStationUrl = encodedUrl;
-                currentTrackTitle = null;
-                stopMetadataUpdates();
                 applyTheme(st.color);
 
+                if (cancelPlay) { cancelPlay(); cancelPlay = null; }
                 pauseAll();
                 isPlaying = false;
 
@@ -4665,7 +4695,6 @@
                     document.title = '▶ ' + st.name + ' — DMZ RADIO';
                     MediaSession.setPlaybackState('playing');
                     updateEQStatusUI();
-                    startMetadataUpdates();
                     updateMiniPlayer();
                 }
 
@@ -4680,17 +4709,17 @@
                     btnPlay.classList.remove('playing');
                     artInner.classList.remove('playing');
                     MediaSession.setPlaybackState('paused');
-                    stopMetadataUpdates();
                     updateMiniPlayer();
                     console.error('[DMZ] playback failed:', encodedUrl, err);
                 }
 
+                const token = ++playToken;
                 (async () => {
                     try {
-                        await tryPlayStation(encodedUrl);
-                        onPlaySuccess();
+                        await tryPlayStation(encodedUrl, token);
+                        if (token === playToken) onPlaySuccess();
                     } catch (err) {
-                        onPlayFail(err);
+                        if (token === playToken) onPlayFail(err);
                     }
                 })();
             }
@@ -4706,7 +4735,6 @@
                     npStatus.classList.remove('metadata');
                     document.title = 'DMZ RADIO';
                     MediaSession.setPlaybackState('paused');
-                    stopMetadataUpdates();
                 } else {
                     resumeAudioCtx();
                     activeAudio.play().then(() => {
@@ -4721,7 +4749,6 @@
                             document.title = '▶ ' + st.name + ' — DMZ RADIO';
                         }
                         MediaSession.setPlaybackState('playing');
-                        startMetadataUpdates();
                         updateMiniPlayer();
                     }).catch((err) => {
                         console.warn('[DMZ] resume failed', err);
@@ -4810,7 +4837,8 @@
                 }
             });
             document.addEventListener('keydown', e => {
-                if (e.code === 'Space' && !e.target.matches('input')) { e.preventDefault(); togglePlay(); }
+                if (e.target.matches('input, textarea, select')) return;
+                if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
                 if (e.code === 'ArrowLeft') btnNext.click();
                 if (e.code === 'ArrowRight') btnPrev.click();
                 if (e.code === 'KeyE') { e.preventDefault(); eqModal.classList.contains('open') ? closeEQ() : openEQ(); }
@@ -4910,7 +4938,6 @@
                     currentIdx = -1;
                     document.title = 'DMZ RADIO';
                     MediaSession.setPlaybackState('none');
-                    stopMetadataUpdates();
                     updateMiniPlayer();
                 } else if (currentIdx > idx) currentIdx--;
 
@@ -5056,7 +5083,6 @@
                     timerBtn.classList.remove('active');
                     document.title = 'DMZ RADIO';
                     MediaSession.setPlaybackState('paused');
-                    stopMetadataUpdates();
                     return;
                 }
                 const min = Math.floor(remaining / 60000);
@@ -5165,7 +5191,7 @@
                     if (hm) hm.classList.add('open');
                 }, 300);
             });
-            document.getElementById('menuGithub').addEventListener('click', e => { e.preventDefault(); closeMenu(); });
+            document.getElementById('menuGithub').addEventListener('click', () => closeMenu());
             document.getElementById('menuTelegram').addEventListener('click', e => {
                 e.preventDefault(); closeMenu();
                 window.open('https://t.me/ttafavot', '_blank');
@@ -5244,7 +5270,9 @@
                 }
                 customStations.push({ name, color, isCustom: true, emoji: '🎵', _u: () => url });
                 saveCustomStations();
+                const playing = currentIdx >= 0 ? STATIONS[currentIdx] : null;
                 rebuildStations();
+                if (playing) currentIdx = STATIONS.indexOf(playing);
                 buildStationCards();
                 closeAddStation();
                 showToast('STATION ADDED ✓');
@@ -5274,7 +5302,7 @@
             document.addEventListener('keydown', handleFirstInteraction);
 
             if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('/sw.js').catch(() => {});
+                navigator.serviceWorker.register('sw.js').catch(() => {});
             }
 
             initWhatsNew();
@@ -5449,6 +5477,104 @@
 
             applySceneTheme(currentTheme);
             updateMiniPlayer();
+
+            /* ═══ LISTENING BADGES ═══ */
+            (function listeningBadges() {
+                const TIERS = [
+                    { icon: '⚡', name: 'SPARK', min: 10 * 60, label: '۱۰ دقیقه' },
+                    { icon: '🌙', name: 'NIGHT OWL', min: 60 * 60, label: '۱ ساعت' },
+                    { icon: '💎', name: 'CORE', min: 5 * 3600, label: '۵ ساعت' },
+                    { icon: '🛡️', name: 'VETERAN', min: 20 * 3600, label: '۲۰ ساعت' },
+                    { icon: '👑', name: 'CROWN', min: 50 * 3600, label: '۵۰ ساعت' }
+                ];
+                const sticker = document.getElementById('badgeSticker');
+                const modal = document.getElementById('badgeModal');
+                const list = document.getElementById('badgeList');
+                const totalEl = document.getElementById('badgeTotal');
+                if (!sticker || !modal) return;
+
+                let total = 0;
+                let seen = 0;
+                try {
+                    total = parseInt(localStorage.getItem('dmz-listen-sec') || '0', 10) || 0;
+                    const raw = localStorage.getItem('dmz-badge-seen');
+                    seen = raw === null ? earnedCount() : (parseInt(raw, 10) || 0);
+                    localStorage.setItem('dmz-badge-seen', String(seen));
+                } catch (e) {}
+
+                function earnedCount() {
+                    let n = 0;
+                    TIERS.forEach(t => { if (total >= t.min) n++; });
+                    return n;
+                }
+                function fmt(sec) {
+                    const h = Math.floor(sec / 3600);
+                    const m = Math.floor((sec % 3600) / 60);
+                    const s = sec % 60;
+                    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+                }
+                function renderSticker() {
+                    const earned = earnedCount();
+                    const top = earned ? TIERS[earned - 1] : null;
+                    sticker.textContent = top ? top.icon : '⏱';
+                    sticker.title = top ? top.name : 'BADGES';
+                    sticker.classList.toggle('earned', !!top);
+                    sticker.classList.toggle('crown', earned === TIERS.length);
+                }
+                function renderList() {
+                    totalEl.textContent = 'TOTAL LISTENING ' + fmt(total);
+                    list.innerHTML = '';
+                    TIERS.forEach((t, i) => {
+                        const from = i ? TIERS[i - 1].min : 0;
+                        const got = total >= t.min;
+                        const pct = got ? 100 : Math.max(0, Math.min(100, (total - from) / (t.min - from) * 100));
+                        const row = document.createElement('div');
+                        row.className = 'badge-row' + (got ? '' : ' locked');
+                        row.innerHTML =
+                            '<div class="badge-row-icon">' + t.icon + '</div>' +
+                            '<div class="badge-row-body">' +
+                                '<div class="badge-row-name">' + t.name + '</div>' +
+                                '<div class="badge-row-desc">' + t.label + ' گوش دادن</div>' +
+                                '<div class="badge-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+                            '</div>';
+                        list.appendChild(row);
+                    });
+                }
+                function openModal() {
+                    renderList();
+                    modal.classList.add('open');
+                }
+
+                let shown = earnedCount();
+                renderSticker();
+
+                setInterval(() => {
+                    if (!isPlaying || activeAudio.paused) return;
+                    total++;
+                    try { localStorage.setItem('dmz-listen-sec', String(total)); } catch (e) {}
+                    const earned = earnedCount();
+                    if (earned !== shown) { shown = earned; renderSticker(); }
+                    if (earned > seen) {
+                        seen = earned;
+                        try { localStorage.setItem('dmz-badge-seen', String(seen)); } catch (e) {}
+                        const t = TIERS[earned - 1];
+                        showToast('🏅 BADGE UNLOCKED — ' + t.icon + ' ' + t.name);
+                        sticker.classList.add('bump');
+                    }
+                    if (modal.classList.contains('open')) renderList();
+                }, 1000);
+                sticker.addEventListener('animationend', () => sticker.classList.remove('bump'));
+
+                sticker.addEventListener('click', openModal);
+                document.getElementById('menuBadges').addEventListener('click', e => {
+                    e.preventDefault();
+                    closeMenu();
+                    setTimeout(openModal, 300);
+                });
+                document.getElementById('badgeClose').addEventListener('click', () => modal.classList.remove('open'));
+                modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('open'); });
+                document.addEventListener('keydown', e => { if (e.key === 'Escape') modal.classList.remove('open'); });
+            })();
 
             window.DMZ_DEBUG = {
                 stations: () => STATIONS,
